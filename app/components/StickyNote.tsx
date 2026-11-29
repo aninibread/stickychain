@@ -38,26 +38,29 @@ export default function StickyNote({
 
   const getTextWidth = (text: string) => {
     const maxLineLength = Math.max(...text.split('\n').map(line => line.length));
-    const minWidth = 200;
+    const minWidth = 160;
+    const maxWidth = 280;
     const charWidth = 8;
-    return Math.max(minWidth, maxLineLength * charWidth + 32);
+    return Math.min(maxWidth, Math.max(minWidth, maxLineLength * charWidth + 32));
   };
 
   return (
     <div
-      className={`absolute ${colorClasses[color as keyof typeof colorClasses]} p-4 rounded-xl shadow-xl border-2 select-none transform hover:scale-105 transition-transform duration-200 backdrop-blur-sm`}
+      className={`absolute ${colorClasses[color as keyof typeof colorClasses]} p-3 sm:p-4 rounded-xl shadow-xl border-2 select-none pointer-events-none touch-manipulation transform sm:hover:scale-105 transition-transform duration-200 backdrop-blur-sm`}
       style={{ 
         left: x, 
         top: y,
         width: getTextWidth(content),
+        minWidth: 160,
+        maxWidth: 320,
         minHeight: getTextHeight(content),
         boxShadow: '0 10px 25px -5px rgba(0, 0, 0, 0.1), 0 10px 10px -5px rgba(0, 0, 0, 0.04)'
       }}
     >
-      <div className="text-sm text-gray-800 whitespace-pre-wrap mb-3 font-medium leading-relaxed">
+      <div className="text-sm text-gray-800 whitespace-pre-wrap mb-3 font-medium leading-relaxed break-words">
         {content}
       </div>
-      <div className="text-xs text-gray-600 font-mono bg-black/5 px-2 py-1 rounded-md">
+      <div className="text-xs text-gray-600 font-mono bg-black/5 px-2 py-1 rounded-md truncate">
         by {truncateAddress(author)}
       </div>
     </div>
