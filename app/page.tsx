@@ -17,7 +17,6 @@ import { useAccount } from 'wagmi';
 import { baseSepolia } from 'wagmi/chains';
 import StickyNote from './components/StickyNote';
 import StickyNoteContract from './components/StickyNoteContract';
-import Onboarding from './components/Onboarding';
 import { useStickyNotes } from './hooks/useStickyNotes';
 
 const colors = ['yellow', 'pink', 'blue', 'green', 'purple'];
@@ -38,12 +37,9 @@ export default function App() {
   const [lastPanPoint, setLastPanPoint] = useState({ x: 0, y: 0 });
 
   const handleCreateNote = () => {
+    if (!isConnected) return;
     setIsCreating(true);
     setNewNote({ content: '', color: 'yellow' });
-  };
-
-  const handleOnboardingComplete = () => {
-    // Onboarding complete - no state needed since we removed the modal
   };
 
   // Prevent hydration mismatch by only rendering after mount
@@ -68,11 +64,6 @@ export default function App() {
         </div>
       </div>
     );
-  }
-
-  // Show onboarding if wallet not connected
-  if (!isConnected) {
-    return <Onboarding onComplete={handleOnboardingComplete} />;
   }
 
   const handleSaveNote = () => {
@@ -193,57 +184,66 @@ export default function App() {
             </div>
           </div>
           <div className="flex items-center gap-4">
-            <button
-              onClick={handleCreateNote}
-              className="bg-black hover:bg-gray-800 text-white font-semibold px-6 py-3 rounded-xl transition-all duration-200 flex items-center gap-2 shadow-lg hover:shadow-xl transform hover:scale-105"
-            >
-              <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 4v16m8-8H4" />
-              </svg>
-              New Note
-            </button>
-            <Wallet>
-              <ConnectWallet className="border border-gray-200 hover:border-gray-300 rounded-lg px-3 py-2 transition-colors bg-white">
-                <div className="flex items-center gap-2 text-black">
-                  <Avatar className="h-5 w-5 border border-gray-300 rounded-full bg-gray-100" />
-                  <Name className="text-black font-medium" />
-                </div>
-              </ConnectWallet>
-              <WalletDropdown className="bg-transparent border-none shadow-none rounded-none overflow-visible min-w-[320px]">
-                <div className="p-6 border-b border-gray-700">
-                  {address && (
-                    <div className="flex items-center gap-3 w-full">
-                      <Avatar 
-                        address={address}
-                        chain={baseSepolia}
-                        className="h-12 w-12 border-2 border-gray-600 rounded-full" 
-                      />
-                      <div className="flex-1 min-w-0">
-                        <Name 
+            {isConnected && (
+              <button
+                onClick={handleCreateNote}
+                className="bg-black hover:bg-gray-800 text-white font-semibold px-6 py-3 rounded-xl transition-all duration-200 flex items-center gap-2 shadow-lg hover:shadow-xl transform hover:scale-105"
+              >
+                <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 4v16m8-8H4" />
+                </svg>
+                New Note
+              </button>
+            )}
+            <div className="header-wallet">
+              <Wallet>
+                <ConnectWallet
+                  className="border border-gray-200 hover:border-gray-300 rounded-lg px-3 py-2 transition-colors bg-white text-gray-900 min-w-0"
+                  disconnectedLabel={
+                    <span className="text-gray-900 font-medium text-sm">Connect wallet</span>
+                  }
+                >
+                  <div className="flex items-center gap-2 text-black">
+                    <Avatar className="h-5 w-5 border border-gray-300 rounded-full bg-gray-100" />
+                    <Name className="text-black font-medium" />
+                  </div>
+                </ConnectWallet>
+                <WalletDropdown className="bg-transparent border-none shadow-none rounded-none overflow-visible min-w-[320px]">
+                  <div className="p-6 border-b border-gray-700">
+                    {address && (
+                      <div className="flex items-center gap-3 w-full">
+                        <Avatar 
                           address={address}
                           chain={baseSepolia}
-                          className="text-lg font-bold text-white block truncate"
+                          className="h-12 w-12 border-2 border-gray-600 rounded-full" 
                         />
-                        <Address 
-                          address={address}
-                          className="text-sm text-gray-300 font-mono block truncate" 
-                        />
+                        <div className="flex-1 min-w-0">
+                          <Name 
+                            address={address}
+                            chain={baseSepolia}
+                            className="text-lg font-bold text-white block truncate"
+                          />
+                          <Address 
+                            address={address}
+                            className="text-sm text-gray-300 font-mono block truncate" 
+                          />
+                        </div>
                       </div>
-                    </div>
-                  )}
-                </div>
-                <WalletDropdownLink
-                  icon="wallet"
-                  href="https://keys.coinbase.com"
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="hover:bg-gray-800 text-white hover:text-blue-300 font-semibold flex items-center gap-3 px-6 py-3 transition-colors border-b border-gray-700"
-                >
-                  Manage Wallet
-                </WalletDropdownLink>
-                <WalletDropdownDisconnect className="hover:bg-gray-800 text-red-300 hover:text-red-200 font-semibold flex items-center gap-3 px-6 py-3 transition-colors" />
-              </WalletDropdown>
-            </Wallet>
+                    )}
+                  </div>
+                  <WalletDropdownLink
+                    icon="wallet"
+                    href="https://keys.coinbase.com"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="hover:bg-gray-800 text-white hover:text-blue-300 font-semibold flex items-center gap-3 px-6 py-3 transition-colors border-b border-gray-700"
+                  >
+                    Manage Wallet
+                  </WalletDropdownLink>
+                  <WalletDropdownDisconnect className="hover:bg-gray-800 text-red-300 hover:text-red-200 font-semibold flex items-center gap-3 px-6 py-3 transition-colors" />
+                </WalletDropdown>
+              </Wallet>
+            </div>
           </div>
         </div>
       </header>
@@ -277,7 +277,11 @@ export default function App() {
                   </svg>
                 </div>
                 <h3 className="text-xl font-semibold text-gray-800 mb-2">No notes yet</h3>
-                <p className="text-gray-600 leading-relaxed">Create your first permanent sticky note on the blockchain. Once created, it will live here forever.</p>
+                <p className="text-gray-600 leading-relaxed">
+                  {isConnected
+                    ? 'Create your first permanent sticky note on the blockchain. Once created, it will live here forever.'
+                    : 'Browse the board freely. Connect your wallet in the top right when you want to add a permanent note.'}
+                </p>
               </div>
             </div>
           )}

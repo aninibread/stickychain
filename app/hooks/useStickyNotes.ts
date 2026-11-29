@@ -3,6 +3,7 @@
 import { useState, useEffect } from 'react';
 import { useAccount, useReadContract, useWatchContractEvent, useSwitchChain } from 'wagmi';
 import { baseSepolia } from 'wagmi/chains';
+import { DEMO_NOTES } from '../lib/demoNotes';
 
 interface OnchainStickyNote {
   id: string;
@@ -50,7 +51,9 @@ const STICKY_NOTES_ABI = [
 export function useStickyNotes() {
   const { address, isConnected, chain } = useAccount();
   const { switchChain } = useSwitchChain();
-  const [notes, setNotes] = useState<OnchainStickyNote[]>([]);
+  // Seed with demo fixtures so landing shows a populated board without a wallet
+  const [notes, setNotes] = useState<OnchainStickyNote[]>(DEMO_NOTES);
+  const [usingDemoNotes, setUsingDemoNotes] = useState(true);
 
   // Debug wallet connection
   console.log('=== WALLET STATUS ===');
@@ -63,13 +66,16 @@ export function useStickyNotes() {
   console.log('- Chain ID Match:', chain?.id === baseSepolia.id);
   console.log('====================');
 
-  // Read notes from contract with aggressive retry strategy
+  // Public read: board is visible without a connected wallet (RPC via Base Sepolia)
+  const canReadNotes = !!STICKY_NOTES_CONTRACT_ADDRESS;
+
   const { data: contractNotes, error, refetch } = useReadContract({
     address: STICKY_NOTES_CONTRACT_ADDRESS || '0x0000000000000000000000000000000000000000',
     abi: STICKY_NOTES_ABI,
     functionName: 'getNotes',
+    chainId: baseSepolia.id,
     query: {
-      enabled: !!STICKY_NOTES_CONTRACT_ADDRESS && isConnected && chain?.id === baseSepolia.id,
+      enabled: canReadNotes,
       refetchInterval: 2000, // More frequent refetch
       retry: (failureCount) => {
         // Retry up to 10 times for connection-related errors
@@ -96,7 +102,7 @@ export function useStickyNotes() {
   console.log('  - Has address:', !!STICKY_NOTES_CONTRACT_ADDRESS);
   console.log('  - Is connected:', isConnected);
   console.log('  - On Base Sepolia:', chain?.id === baseSepolia.id);
-  console.log('  - Overall enabled:', !!STICKY_NOTES_CONTRACT_ADDRESS && isConnected && chain?.id === baseSepolia.id);
+  console.log('  - Overall enabled (public read):', canReadNotes);
   console.log('=============================');
 
   // Watch for new notes being created - always call this hook with fallback address
@@ -112,10 +118,11 @@ export function useStickyNotes() {
     },
   });
 
-  // Force refetch when wallet connects to ensure immediate blockchain sync
+  // Refetch on mount / when wallet connects so visitors and writers both see chain state
   useEffect(() => {
-    if (isConnected && STICKY_NOTES_CONTRACT_ADDRESS && chain?.id === baseSepolia.id) {
-      console.log('🔗 WALLET CONNECTED - FORCING IMMEDIATE BLOCKCHAIN REFETCH');
+    if (canReadNotes) {
+      console.log('🔗 FORCING BLOCKCHAIN REFETCH (public board read)');
+      console.log('Wallet connected:', isConnected);
       console.log('Wallet address:', address);
       console.log('Chain:', chain?.name, '(ID:', chain?.id, ')');
       console.log('Contract Address:', STICKY_NOTES_CONTRACT_ADDRESS);
@@ -160,7 +167,7 @@ export function useStickyNotes() {
         intervals.forEach(clearTimeout);
       };
     }
-  }, [isConnected, address, chain?.id, chain?.name, refetch]);
+  }, [canReadNotes, isConnected, address, chain?.id, chain?.name, refetch]);
 
   // Auto-switch to Base Sepolia if connected but on wrong chain
   useEffect(() => {
@@ -220,33 +227,38 @@ export function useStickyNotes() {
           };
         });
         
-        console.log('✅ FINAL BLOCKCHAIN NOTES TO DISPLAY:', transformedNotes);
-        console.log('🚫 NO SESSION/LOCALSTORAGE USED - PURE ONCHAIN DATA');
-        setNotes(transformedNotes);
+        if (transformedNotes.length > 0) {
+          console.log('✅ FINAL BLOCKCHAIN NOTES TO DISPLAY:', transformedNotes);
+          setNotes(transformedNotes);
+          setUsingDemoNotes(false);
+        } else {
+          // Contract empty — keep demo fixtures so landing isn't blank
+          console.log('📝 CONTRACT EMPTY — showing demo notes on landing board');
+          setNotes(DEMO_NOTES);
+          setUsingDemoNotes(true);
+        }
       } else if (error) {
         console.log('❌ BLOCKCHAIN READ FAILED:', error);
-        console.log('This likely means:');
-        console.log('1. Contract not deployed at this address');
-        console.log('2. Contract missing getNotes function'); 
-        console.log('3. Wrong network (need Base Sepolia testnet only)');
-        console.log('4. Network connection issue');
-        setNotes([]); // Empty array - no fallback to session storage
+        console.log('Falling back to demo notes for landing board');
+        setNotes(DEMO_NOTES);
+        setUsingDemoNotes(true);
       } else if (contractNotes === undefined) {
         console.log('⏳ BLOCKCHAIN READ IN PROGRESS...');
         console.log('🔗 Waiting for smart contract response...');
         console.log('🌐 Current network:', chain?.name, `(ID: ${chain?.id})`);
-        console.log('📋 Query enabled:', !!STICKY_NOTES_CONTRACT_ADDRESS && isConnected && chain?.id === baseSepolia.id);
-        // Still loading, but no UI loading state shown
+        console.log('📋 Query enabled (public read):', canReadNotes);
+        // Keep current notes (demo seed) while loading
       } else {
         console.log('⚠️ UNEXPECTED BLOCKCHAIN RESPONSE:', contractNotes);
-        setNotes([]);
+        setNotes(DEMO_NOTES);
+        setUsingDemoNotes(true);
       }
     } else {
-      console.log('❌ NO CONTRACT ADDRESS - CANNOT READ FROM BLOCKCHAIN');
-      console.log('🚫 NO FALLBACK TO SESSION - ONCHAIN ONLY MODE');
-      setNotes([]);
+      console.log('❌ NO CONTRACT ADDRESS — using demo notes for landing board');
+      setNotes(DEMO_NOTES);
+      setUsingDemoNotes(true);
     }
-  }, [contractNotes, error, chain?.id, chain?.name, isConnected]);
+  }, [contractNotes, error, chain?.id, chain?.name, isConnected, canReadNotes]);
 
   const addNote = (note: Omit<OnchainStickyNote, 'id' | 'timestamp'>) => {
     // 🔗 ONCHAIN ONLY - Notes are added via blockchain transaction only
@@ -263,6 +275,7 @@ export function useStickyNotes() {
   return {
     notes,
     addNote,
-    isOnchain: !!STICKY_NOTES_CONTRACT_ADDRESS
+    isOnchain: !!STICKY_NOTES_CONTRACT_ADDRESS,
+    usingDemoNotes,
   };
 }
