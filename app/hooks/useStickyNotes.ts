@@ -3,6 +3,7 @@
 import { useState, useEffect } from 'react';
 import { useAccount, useReadContract, useWatchContractEvent, useSwitchChain } from 'wagmi';
 import { baseSepolia } from 'wagmi/chains';
+import { DEMO_NOTES } from '../lib/demoNotes';
 
 interface OnchainStickyNote {
   id: string;
@@ -50,7 +51,9 @@ const STICKY_NOTES_ABI = [
 export function useStickyNotes() {
   const { address, isConnected, chain } = useAccount();
   const { switchChain } = useSwitchChain();
-  const [notes, setNotes] = useState<OnchainStickyNote[]>([]);
+  // Seed with demo fixtures so landing shows a populated board without a wallet
+  const [notes, setNotes] = useState<OnchainStickyNote[]>(DEMO_NOTES);
+  const [usingDemoNotes, setUsingDemoNotes] = useState(true);
 
   // Debug wallet connection
   console.log('=== WALLET STATUS ===');
@@ -224,33 +227,38 @@ export function useStickyNotes() {
           };
         });
         
-        console.log('✅ FINAL BLOCKCHAIN NOTES TO DISPLAY:', transformedNotes);
-        console.log('🚫 NO SESSION/LOCALSTORAGE USED - PURE ONCHAIN DATA');
-        setNotes(transformedNotes);
+        if (transformedNotes.length > 0) {
+          console.log('✅ FINAL BLOCKCHAIN NOTES TO DISPLAY:', transformedNotes);
+          setNotes(transformedNotes);
+          setUsingDemoNotes(false);
+        } else {
+          // Contract empty — keep demo fixtures so landing isn't blank
+          console.log('📝 CONTRACT EMPTY — showing demo notes on landing board');
+          setNotes(DEMO_NOTES);
+          setUsingDemoNotes(true);
+        }
       } else if (error) {
         console.log('❌ BLOCKCHAIN READ FAILED:', error);
-        console.log('This likely means:');
-        console.log('1. Contract not deployed at this address');
-        console.log('2. Contract missing getNotes function'); 
-        console.log('3. Wrong network (need Base Sepolia testnet only)');
-        console.log('4. Network connection issue');
-        setNotes([]); // Empty array - no fallback to session storage
+        console.log('Falling back to demo notes for landing board');
+        setNotes(DEMO_NOTES);
+        setUsingDemoNotes(true);
       } else if (contractNotes === undefined) {
         console.log('⏳ BLOCKCHAIN READ IN PROGRESS...');
         console.log('🔗 Waiting for smart contract response...');
         console.log('🌐 Current network:', chain?.name, `(ID: ${chain?.id})`);
         console.log('📋 Query enabled (public read):', canReadNotes);
-        // Still loading, but no UI loading state shown
+        // Keep current notes (demo seed) while loading
       } else {
         console.log('⚠️ UNEXPECTED BLOCKCHAIN RESPONSE:', contractNotes);
-        setNotes([]);
+        setNotes(DEMO_NOTES);
+        setUsingDemoNotes(true);
       }
     } else {
-      console.log('❌ NO CONTRACT ADDRESS - CANNOT READ FROM BLOCKCHAIN');
-      console.log('🚫 NO FALLBACK TO SESSION - ONCHAIN ONLY MODE');
-      setNotes([]);
+      console.log('❌ NO CONTRACT ADDRESS — using demo notes for landing board');
+      setNotes(DEMO_NOTES);
+      setUsingDemoNotes(true);
     }
-  }, [contractNotes, error, chain?.id, chain?.name, isConnected]);
+  }, [contractNotes, error, chain?.id, chain?.name, isConnected, canReadNotes]);
 
   const addNote = (note: Omit<OnchainStickyNote, 'id' | 'timestamp'>) => {
     // 🔗 ONCHAIN ONLY - Notes are added via blockchain transaction only
@@ -267,6 +275,7 @@ export function useStickyNotes() {
   return {
     notes,
     addNote,
-    isOnchain: !!STICKY_NOTES_CONTRACT_ADDRESS
+    isOnchain: !!STICKY_NOTES_CONTRACT_ADDRESS,
+    usingDemoNotes,
   };
 }
