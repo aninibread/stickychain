@@ -476,9 +476,8 @@ export default function App() {
             <h2 id="connect-intro-title" className="text-lg font-bold text-gray-900 mb-2">
               Before you connect
             </h2>
-            {/* ≤8 words — testnet + what connecting does */}
             <p className="text-sm text-gray-600 mb-5 leading-snug">
-              Base Sepolia testnet — connect to write.
+              Connect your wallet to use testnet and add a note.
             </p>
             <div className="flex flex-col-reverse sm:flex-row sm:justify-end gap-2">
               <button
@@ -493,7 +492,7 @@ export default function App() {
                 onClick={proceedToWalletConnect}
                 className="w-full sm:w-auto px-5 py-2.5 bg-black hover:bg-gray-800 text-white rounded-xl transition-colors font-medium"
               >
-                Continue
+                Connect wallet
               </button>
             </div>
           </div>
