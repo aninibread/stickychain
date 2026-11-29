@@ -26,80 +26,89 @@ body {
   }
 }
 
-/* OnchainKit component styling for better visibility */
-@layer components {
-  /* Wallet components - remove background */
-  .ockWalletDropdown_Container {
-    background: transparent !important;
-    border: none !important;
-    box-shadow: none !important;
-  }
-  
-  /* Identity component styling */
-  .ockIdentity_Container {
-    text-align: left !important;
-  }
-  
-  /* Name component */
-  .ockName_Container {
-    font-weight: 600 !important;
-    color: #000000 !important;
-  }
-  
-  /* Address component */
-  .ockAddress_Container {
-    color: #6b7280 !important;
-    font-size: 0.875rem !important;
-  }
-  
-  /* Balance component */
-  .ockEthBalance_Container {
-    color: #6b7280 !important;
-    font-size: 0.875rem !important;
-  }
-  
-  /* Avatar styling for visibility */
-  .ockAvatar_Container {
-    border: 1px solid #d1d5db !important;
-    border-radius: 50% !important;
-  }
-  
-  /* Avatar image/icon */
-  .ockAvatar_Container img {
-    border-radius: 50% !important;
-  }
-  
-  /* Generated avatar icons */
-  .ockAvatar_Container svg {
-    color: #374151 !important;
-  }
-  
-  /* Connect wallet button text visibility */
-  .ockConnectWallet_Container button {
-    color: #000000 !important;
-  }
-  
-  /* Dropdown menu items */
-  .ockWalletDropdown_Container [role="menuitem"] {
-    color: #ffffff !important;
-    padding: 8px 16px !important;
-  }
-  
-  .ockWalletDropdown_Container [role="menuitem"]:hover {
-    background-color: #374151 !important;
-  }
-  
-  /* Override OnchainKit identity components for dark theme */
-  .ockWalletDropdown_Container .ockName_Container {
-    color: #ffffff !important;
-  }
-  
-  .ockWalletDropdown_Container .ockAddress_Container {
-    color: #d1d5db !important;
-  }
-  
-  .ockWalletDropdown_Container .ockEthBalance_Container {
-    color: #9ca3af !important;
-  }
-  
+/* OnchainKit overrides — outside @layer so Tailwind does not purge unused selectors */
+.ockWalletDropdown_Container {
+  background: transparent !important;
+  border: none !important;
+  box-shadow: none !important;
+}
+
+.ockIdentity_Container {
+  text-align: left !important;
+}
+
+.ockName_Container {
+  font-weight: 600 !important;
+  color: #000000 !important;
+}
+
+.ockAddress_Container {
+  color: #6b7280 !important;
+  font-size: 0.875rem !important;
+}
+
+.ockEthBalance_Container {
+  color: #6b7280 !important;
+  font-size: 0.875rem !important;
+}
+
+.ockAvatar_Container {
+  border: 1px solid #d1d5db !important;
+  border-radius: 50% !important;
+}
+
+.ockAvatar_Container img {
+  border-radius: 50% !important;
+}
+
+.ockAvatar_Container svg {
+  color: #374151 !important;
+}
+
+/* Connect wallet: visible chrome control on the light board header.
+   OnchainKit ConnectButton uses color.inverse (white) for primary CTAs —
+   force dark text so the control stays readable on a white header. */
+.header-wallet button,
+.ockConnectWallet_Container button {
+  color: #111827 !important;
+  background-color: #ffffff !important;
+  border: 1px solid #e5e7eb !important;
+  border-radius: 0.5rem !important;
+  padding: 0.5rem 0.75rem !important;
+  font-weight: 500 !important;
+  box-shadow: none !important;
+  min-width: 0 !important;
+}
+
+.header-wallet button *,
+.ockConnectWallet_Container button * {
+  color: #111827 !important;
+}
+
+.header-wallet button:hover,
+.ockConnectWallet_Container button:hover {
+  background-color: #f9fafb !important;
+  border-color: #d1d5db !important;
+  color: #111827 !important;
+}
+
+.ockWalletDropdown_Container [role="menuitem"] {
+  color: #ffffff !important;
+  padding: 8px 16px !important;
+}
+
+.ockWalletDropdown_Container [role="menuitem"]:hover {
+  background-color: #374151 !important;
+}
+
+.ockWalletDropdown_Container .ockName_Container {
+  color: #ffffff !important;
+}
+
+.ockWalletDropdown_Container .ockAddress_Container {
+  color: #d1d5db !important;
+}
+
+.ockWalletDropdown_Container .ockEthBalance_Container {
+  color: #9ca3af !important;
 }

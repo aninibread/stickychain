@@ -63,13 +63,16 @@ export function useStickyNotes() {
   console.log('- Chain ID Match:', chain?.id === baseSepolia.id);
   console.log('====================');
 
-  // Read notes from contract with aggressive retry strategy
+  // Public read: board is visible without a connected wallet (RPC via Base Sepolia)
+  const canReadNotes = !!STICKY_NOTES_CONTRACT_ADDRESS;
+
   const { data: contractNotes, error, refetch } = useReadContract({
     address: STICKY_NOTES_CONTRACT_ADDRESS || '0x0000000000000000000000000000000000000000',
     abi: STICKY_NOTES_ABI,
     functionName: 'getNotes',
+    chainId: baseSepolia.id,
     query: {
-      enabled: !!STICKY_NOTES_CONTRACT_ADDRESS && isConnected && chain?.id === baseSepolia.id,
+      enabled: canReadNotes,
       refetchInterval: 2000, // More frequent refetch
       retry: (failureCount) => {
         // Retry up to 10 times for connection-related errors
@@ -96,7 +99,7 @@ export function useStickyNotes() {
   console.log('  - Has address:', !!STICKY_NOTES_CONTRACT_ADDRESS);
   console.log('  - Is connected:', isConnected);
   console.log('  - On Base Sepolia:', chain?.id === baseSepolia.id);
-  console.log('  - Overall enabled:', !!STICKY_NOTES_CONTRACT_ADDRESS && isConnected && chain?.id === baseSepolia.id);
+  console.log('  - Overall enabled (public read):', canReadNotes);
   console.log('=============================');
 
   // Watch for new notes being created - always call this hook with fallback address
@@ -112,10 +115,11 @@ export function useStickyNotes() {
     },
   });
 
-  // Force refetch when wallet connects to ensure immediate blockchain sync
+  // Refetch on mount / when wallet connects so visitors and writers both see chain state
   useEffect(() => {
-    if (isConnected && STICKY_NOTES_CONTRACT_ADDRESS && chain?.id === baseSepolia.id) {
-      console.log('🔗 WALLET CONNECTED - FORCING IMMEDIATE BLOCKCHAIN REFETCH');
+    if (canReadNotes) {
+      console.log('🔗 FORCING BLOCKCHAIN REFETCH (public board read)');
+      console.log('Wallet connected:', isConnected);
       console.log('Wallet address:', address);
       console.log('Chain:', chain?.name, '(ID:', chain?.id, ')');
       console.log('Contract Address:', STICKY_NOTES_CONTRACT_ADDRESS);
@@ -160,7 +164,7 @@ export function useStickyNotes() {
         intervals.forEach(clearTimeout);
       };
     }
-  }, [isConnected, address, chain?.id, chain?.name, refetch]);
+  }, [canReadNotes, isConnected, address, chain?.id, chain?.name, refetch]);
 
   // Auto-switch to Base Sepolia if connected but on wrong chain
   useEffect(() => {
@@ -235,7 +239,7 @@ export function useStickyNotes() {
         console.log('⏳ BLOCKCHAIN READ IN PROGRESS...');
         console.log('🔗 Waiting for smart contract response...');
         console.log('🌐 Current network:', chain?.name, `(ID: ${chain?.id})`);
-        console.log('📋 Query enabled:', !!STICKY_NOTES_CONTRACT_ADDRESS && isConnected && chain?.id === baseSepolia.id);
+        console.log('📋 Query enabled (public read):', canReadNotes);
         // Still loading, but no UI loading state shown
       } else {
         console.log('⚠️ UNEXPECTED BLOCKCHAIN RESPONSE:', contractNotes);
