@@ -476,20 +476,17 @@ export default function App() {
             <h2 id="connect-intro-title" className="text-lg font-bold text-gray-900 mb-2">
               Before you connect
             </h2>
-            <p className="text-sm text-gray-600 mb-3 leading-snug">
+            <p className="text-sm text-gray-600 mb-2 leading-snug">
               Connect your wallet to use testnet and add a note.
             </p>
-            <div
-              className="inline-flex items-center gap-1.5 rounded-full border border-gray-200 bg-gray-50 px-2.5 py-1 mb-5 text-xs font-medium text-gray-800"
-              title="Base Sepolia testnet"
-            >
+            <p className="flex items-center gap-1.5 text-sm text-gray-500 mb-5">
               <svg viewBox="0 0 16 16" className="h-3.5 w-3.5 shrink-0" aria-hidden="true">
                 <circle cx="8" cy="8" r="8" fill="#0052FF" />
                 <circle cx="8" cy="8" r="3.2" fill="none" stroke="#fff" strokeWidth="2" />
                 <rect x="8" y="6.5" width="5" height="3" fill="#0052FF" />
               </svg>
-              <span>Base Sepolia</span>
-            </div>
+              <span>Base Sepolia testnet</span>
+            </p>
             <div className="flex flex-col-reverse sm:flex-row sm:justify-end gap-2">
               <button
                 type="button"
