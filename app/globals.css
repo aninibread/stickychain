@@ -14,10 +14,18 @@
   }
 }
 
+html,
+body {
+  max-width: 100%;
+  overflow-x: hidden;
+}
+
 body {
   color: var(--foreground);
   background: var(--background);
   font-family: Arial, Helvetica, sans-serif;
+  overscroll-behavior: none;
+  -webkit-tap-highlight-color: transparent;
 }
 
 @layer utilities {
@@ -74,10 +82,20 @@ body {
   background-color: #ffffff !important;
   border: 1px solid #e5e7eb !important;
   border-radius: 0.5rem !important;
-  padding: 0.5rem 0.75rem !important;
+  padding: 0.4rem 0.65rem !important;
   font-weight: 500 !important;
   box-shadow: none !important;
   min-width: 0 !important;
+  max-width: 100% !important;
+  white-space: nowrap !important;
+  line-height: 1.25 !important;
+}
+
+@media (min-width: 640px) {
+  .header-wallet button,
+  .ockConnectWallet_Container button {
+    padding: 0.5rem 0.75rem !important;
+  }
 }
 
 .header-wallet button *,
