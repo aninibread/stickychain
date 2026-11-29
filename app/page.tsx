@@ -13,7 +13,7 @@ import {
   Name,
   Address,
 } from '@coinbase/onchainkit/identity';
-import { useAccount } from 'wagmi';
+import { useAccount, useConnect } from 'wagmi';
 import { baseSepolia } from 'wagmi/chains';
 import StickyNote from './components/StickyNote';
 import StickyNoteContract from './components/StickyNoteContract';
@@ -55,6 +55,7 @@ function fitCameraToNotes(
 
 export default function App() {
   const { address, isConnected } = useAccount();
+  const { connect, connectors } = useConnect();
   const { notes, addNote } = useStickyNotes();
   const [hasMounted, setHasMounted] = useState(false);
   const [isCreating, setIsCreating] = useState(false);
@@ -62,11 +63,13 @@ export default function App() {
   const [placementMode, setPlacementMode] = useState(false);
   const [pendingNote, setPendingNote] = useState<{ content: string; color: string; x: number; y: number } | null>(null);
   const [showTransaction, setShowTransaction] = useState(false);
+  const [showConnectIntro, setShowConnectIntro] = useState(false);
 
   const [camera, setCamera] = useState({ x: 0, y: 0, zoom: 1 });
   const [isPanning, setIsPanning] = useState(false);
   const [lastPanPoint, setLastPanPoint] = useState({ x: 0, y: 0 });
   const boardRef = useRef<HTMLDivElement>(null);
+  const connectTriggerRef = useRef<HTMLDivElement>(null);
   const cameraRef = useRef(camera);
   const pinchRef = useRef<{ distance: number; zoom: number } | null>(null);
   const touchPanRef = useRef<{ x: number; y: number } | null>(null);
@@ -84,6 +87,23 @@ export default function App() {
     if (!isConnected) return;
     setIsCreating(true);
     setNewNote({ content: '', color: 'yellow' });
+  };
+
+  const proceedToWalletConnect = () => {
+    setShowConnectIntro(false);
+    // Prefer Coinbase Smart Wallet (configured first), else first available connector
+    const connector =
+      connectors.find((c) => c.id === 'coinbaseWalletSDK' || c.name.toLowerCase().includes('coinbase')) ||
+      connectors[0];
+    if (connector) {
+      connect({ connector, chainId: baseSepolia.id });
+      return;
+    }
+    // Fallback: click hidden OnchainKit ConnectWallet if connectors unavailable
+    requestAnimationFrame(() => {
+      const btn = connectTriggerRef.current?.querySelector('button');
+      btn?.click();
+    });
   };
 
   useEffect(() => {
@@ -373,60 +393,112 @@ export default function App() {
               </button>
             )}
             <div className="header-wallet">
-              <Wallet>
-                <ConnectWallet
-                  className="border border-gray-200 hover:border-gray-300 rounded-lg px-2 py-1.5 sm:px-3 sm:py-2 transition-colors bg-white text-gray-900 min-w-0 max-w-[42vw] sm:max-w-none"
-                  disconnectedLabel={
-                    <span className="text-gray-900 font-medium text-xs sm:text-sm whitespace-nowrap">
-                      <span className="sm:hidden">Connect</span>
-                      <span className="hidden sm:inline">Connect wallet</span>
-                    </span>
-                  }
-                >
-                  <div className="flex items-center gap-1.5 sm:gap-2 text-black min-w-0">
-                    <Avatar className="h-5 w-5 border border-gray-300 rounded-full bg-gray-100 shrink-0" />
-                    <Name className="text-black font-medium text-xs sm:text-sm truncate max-w-[5.5rem] sm:max-w-[10rem]" />
-                  </div>
-                </ConnectWallet>
-                <WalletDropdown className="bg-transparent border-none shadow-none rounded-none overflow-visible w-[min(320px,calc(100vw-1.5rem))] max-w-[calc(100vw-1.5rem)]">
-                  <div className="p-4 sm:p-6 border-b border-gray-700">
-                    {address && (
-                      <div className="flex items-center gap-3 w-full min-w-0">
-                        <Avatar
-                          address={address}
-                          chain={baseSepolia}
-                          className="h-10 w-10 sm:h-12 sm:w-12 border-2 border-gray-600 rounded-full shrink-0"
-                        />
-                        <div className="flex-1 min-w-0">
-                          <Name
+              {isConnected ? (
+                <Wallet>
+                  <ConnectWallet
+                    className="border border-gray-200 hover:border-gray-300 rounded-lg px-2 py-1.5 sm:px-3 sm:py-2 transition-colors bg-white text-gray-900 min-w-0 max-w-[42vw] sm:max-w-none"
+                  >
+                    <div className="flex items-center gap-1.5 sm:gap-2 text-black min-w-0">
+                      <Avatar className="h-5 w-5 border border-gray-300 rounded-full bg-gray-100 shrink-0" />
+                      <Name className="text-black font-medium text-xs sm:text-sm truncate max-w-[5.5rem] sm:max-w-[10rem]" />
+                    </div>
+                  </ConnectWallet>
+                  <WalletDropdown className="bg-transparent border-none shadow-none rounded-none overflow-visible w-[min(320px,calc(100vw-1.5rem))] max-w-[calc(100vw-1.5rem)]">
+                    <div className="p-4 sm:p-6 border-b border-gray-700">
+                      {address && (
+                        <div className="flex items-center gap-3 w-full min-w-0">
+                          <Avatar
                             address={address}
                             chain={baseSepolia}
-                            className="text-base sm:text-lg font-bold text-white block truncate"
+                            className="h-10 w-10 sm:h-12 sm:w-12 border-2 border-gray-600 rounded-full shrink-0"
                           />
-                          <Address
-                            address={address}
-                            className="text-xs sm:text-sm text-gray-300 font-mono block truncate"
-                          />
+                          <div className="flex-1 min-w-0">
+                            <Name
+                              address={address}
+                              chain={baseSepolia}
+                              className="text-base sm:text-lg font-bold text-white block truncate"
+                            />
+                            <Address
+                              address={address}
+                              className="text-xs sm:text-sm text-gray-300 font-mono block truncate"
+                            />
+                          </div>
                         </div>
-                      </div>
-                    )}
-                  </div>
-                  <WalletDropdownLink
-                    icon="wallet"
-                    href="https://keys.coinbase.com"
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="hover:bg-gray-800 text-white hover:text-blue-300 font-semibold flex items-center gap-3 px-4 sm:px-6 py-3 transition-colors border-b border-gray-700"
+                      )}
+                    </div>
+                    <WalletDropdownLink
+                      icon="wallet"
+                      href="https://keys.coinbase.com"
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="hover:bg-gray-800 text-white hover:text-blue-300 font-semibold flex items-center gap-3 px-4 sm:px-6 py-3 transition-colors border-b border-gray-700"
+                    >
+                      Manage Wallet
+                    </WalletDropdownLink>
+                    <WalletDropdownDisconnect className="hover:bg-gray-800 text-red-300 hover:text-red-200 font-semibold flex items-center gap-3 px-4 sm:px-6 py-3 transition-colors" />
+                  </WalletDropdown>
+                </Wallet>
+              ) : (
+                <>
+                  <button
+                    type="button"
+                    onClick={() => setShowConnectIntro(true)}
+                    className="border border-gray-200 hover:border-gray-300 rounded-lg px-2 py-1.5 sm:px-3 sm:py-2 transition-colors bg-white text-gray-900 min-w-0 max-w-[42vw] sm:max-w-none font-medium text-xs sm:text-sm whitespace-nowrap"
                   >
-                    Manage Wallet
-                  </WalletDropdownLink>
-                  <WalletDropdownDisconnect className="hover:bg-gray-800 text-red-300 hover:text-red-200 font-semibold flex items-center gap-3 px-4 sm:px-6 py-3 transition-colors" />
-                </WalletDropdown>
-              </Wallet>
+                    <span className="sm:hidden">Connect</span>
+                    <span className="hidden sm:inline">Connect wallet</span>
+                  </button>
+                  {/* Hidden OnchainKit trigger — Wagmi/OnchainKit connect after intro */}
+                  <div
+                    ref={connectTriggerRef}
+                    className="fixed left-[-9999px] top-0 opacity-0 pointer-events-none"
+                    aria-hidden="true"
+                  >
+                    <Wallet>
+                      <ConnectWallet disconnectedLabel="Connect wallet" />
+                    </Wallet>
+                  </div>
+                </>
+              )}
             </div>
           </div>
         </div>
       </header>
+
+      {showConnectIntro && (
+        <div
+          className="fixed inset-0 z-50 bg-black/30 backdrop-blur-sm flex items-end sm:items-center justify-center p-0 sm:p-4"
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="connect-intro-title"
+        >
+          <div className="bg-white border border-gray-200 rounded-t-2xl sm:rounded-2xl shadow-2xl p-5 sm:p-6 w-full sm:w-[22rem] max-w-[100vw] pb-[max(1.25rem,env(safe-area-inset-bottom))]">
+            <h2 id="connect-intro-title" className="text-lg font-bold text-gray-900 mb-2">
+              Before you connect
+            </h2>
+            {/* ≤8 words — testnet + what connecting does */}
+            <p className="text-sm text-gray-600 mb-5 leading-snug">
+              Base Sepolia testnet — connect to write.
+            </p>
+            <div className="flex flex-col-reverse sm:flex-row sm:justify-end gap-2">
+              <button
+                type="button"
+                onClick={() => setShowConnectIntro(false)}
+                className="w-full sm:w-auto px-5 py-2.5 text-gray-600 hover:text-gray-800 hover:bg-gray-100 rounded-xl transition-colors font-medium"
+              >
+                Cancel
+              </button>
+              <button
+                type="button"
+                onClick={proceedToWalletConnect}
+                className="w-full sm:w-auto px-5 py-2.5 bg-black hover:bg-gray-800 text-white rounded-xl transition-colors font-medium"
+              >
+                Continue
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
 
       <main className="pt-[3.25rem] sm:pt-20 h-[100dvh] relative bg-gradient-to-br from-gray-50 to-gray-100 overflow-hidden">
         <div
@@ -452,9 +524,13 @@ export default function App() {
             <button
               type="button"
               onClick={fitBoard}
-              className="bg-white/90 border border-gray-200 text-gray-800 text-xs sm:text-sm font-medium px-3 py-2 rounded-lg shadow-md hover:bg-white"
+              aria-label="Fit board"
+              title="Fit board"
+              className="bg-white/90 border border-gray-200 text-gray-800 p-2.5 rounded-lg shadow-md hover:bg-white inline-flex items-center justify-center"
             >
-              Fit board
+              <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 9V5a1 1 0 011-1h4M20 9V5a1 1 0 00-1-1h-4M4 15v4a1 1 0 001 1h4M20 15v4a1 1 0 01-1 1h-4" />
+              </svg>
             </button>
           </div>
 
